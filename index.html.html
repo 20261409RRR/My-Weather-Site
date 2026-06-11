@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>실시간 스마트 날씨 보드</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #74b9ff, #0984e3);
+            --card-bg: rgba(255, 255, 255, 0.2);
+            --text-color: #ffffff;
+            --accent-color: #ffeaa7;
+        }
+
+        body.dark-mode {
+            --bg-gradient: linear-gradient(135deg, #2d3436, #1e272e);
+            --card-bg: rgba(0, 0, 0, 0.4);
+            --text-color: #dfe4ea;
+            --accent-color: #fdcb6e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: background 0.5s ease;
+        }
+
+        .weather-card {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 헤더 영역 */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .location-box {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dark-mode-btn {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .dark-mode-btn:hover { transform: scale(1.1); }
+
+        /* 메인 날씨 정보 */
+        .main-display {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .weather-icon {
+            font-size: 5.5rem;
+            margin-bottom: 15px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .current-temp {
+            font-size: 3.8rem;
+            font-weight: 300;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .weather-status {
+            font-size: 1.2rem;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+
+        /* 추천 코디 박스 */
+        .recommendation-panel {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            text-align: left;
+            border-left: 5px solid var(--accent-color);
+        }
+        
+        .recommendation-panel .title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            color: var(--accent-color);
+        }
+
+        .recommendation-panel .content {
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        /* 서브 정보 그리드 */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .info-item {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .info-item i {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+            display: block;
+            opacity: 0.8;
+        }
+
+        .info-item .label {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-bottom: 4px;
+        }
+
+        .info-item .value {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        /* 시간별 타임라인 예보 */
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin: 20px 0 12px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .timeline-wrapper {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+
+        .timeline-wrapper::-webkit-scrollbar { height: 6px; }
+        .timeline-wrapper::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 10px;
+        }
+
+        .timeline-card {
+            flex: 0 0 65px;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 12px 8px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .timeline-card .time { opacity: 0.7; margin-bottom: 6px; }
+        .timeline-card i { font-size: 1.1rem; margin: 8px 0; display: block; }
+        .timeline-card .temp { font-weight: 700; }
+
+        /* 주간 예보 스타일 (추가됨) */
+        .weekly-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .weekly-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+        }
+
+        .weekly-day { width: 80px; text-align: left; font-weight: 700; }
+        .weekly-icon { font-size: 1.2rem; width: 40px; text-align: center; }
+        .weekly-temp { width: 100px; text-align: right; opacity: 0.9; }
+        .weekly-temp .max { font-weight: 700; margin-right: 8px; }
+        .weekly-temp .min { opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+    <div class="weather-card">
+        <div class="card-header">
+            <div class="location-box" id="loc-text">
+                <i class="fa-solid fa-location-crosshairs fa-spin"></i> 위치 탐색 중...
+            </div>
+            <button class="dark-mode-btn" onclick="toggleMode()">
+                <i class="fa-solid fa-moon" id="mode-icon"></i>
+            </button>
+        </div>
+
+        <div class="main-display">
+            <div class="weather-icon" id="main-weather-icon"><i class="fa-solid fa-circle-notch fa-spin"></i></div>
+            <div class="current-temp" id="main-temperature">--°C</div>
+            <div class="weather-status" id="main-status-text">데이터 동기화 중...</div>
+        </div>
+
+        <div class="recommendation-panel">
+            <div class="title"><i class="fa-solid fa-wand-magic-sparkles"></i> 오늘 맞춤 코디 조언</div>
+            <div class="content" id="clothing-advice">위치 확인 후 최적의 옷차림을 계산합니다.</div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <i class="fa-solid fa-wind" style="color: #81ecec;"></i>
+                <div class="label">실시간 풍속</div>
+                <div class="value" id="sub-wind-speed">-- m/s</div>
+            </div>
+            <div class="info-item">
+                <i class="fa-solid fa-smog" style="color: #fab1a0;"></i>
+                <div class="label">미세먼지(AQI)</div>
+                <div class="value" id="sub-aqi">--</div>
+            </div>
+        </div>
+
+        <div class="section-title"><i class="fa-regular fa-clock"></i> 향후 시간별 흐름 예보</div>
+        <div class="timeline-wrapper" id="hourly-timeline-list">
+            </div>
+
+        <div class="section-title"><i class="fa-regular fa-calendar-days"></i> 일주일 주간 예보</div>
+        <div class="weekly-list" id="weekly-forecast-list">
+            </div>
+    </div>
+
+    <script>
+        function toggleMode() {
+            document.body.classList.toggle('dark-mode');
+            const icon = document.getElementById('mode-icon');
+            icon.className = document.body.classList.contains('dark-mode') ? "fa-solid fa-sun" : "fa-solid fa-moon";
+        }
+
+        // WMO 기상 코드 해석기
+        function resolveWMO(code) {
+            const table = {
+                0: { text: '맑음', icon: 'fa-sun', gradient: 'linear-gradient(135deg, #74b9ff, #0984e3)' },
+                1: { text: '대체로 맑음', icon: 'fa-cloud-sun', gradient: 'linear-gradient(135deg, #74b9ff, #0984e3)' },
+                2: { text: '구름 조금', icon: 'fa-cloud-sun', gradient: 'linear-gradient(135deg, #a4b0be, #747d8c)' },
+                3: { text: '흐림', icon: 'fa-cloud', gradient: 'linear-gradient(135deg, #a4b0be, #747d8c)' },
+                51: { text: '약한 이슬비', icon: 'fa-cloud-rain', gradient: 'linear-gradient(135deg, #6c5ce7, #a29bfe)' },
+                61: { text: '비', icon: 'fa-cloud-showers-heavy', gradient: 'linear-gradient(135deg, #485460, #1e272e)' },
+                71: { text: '눈 소식', icon: 'fa-snowflake', gradient: 'linear-gradient(135deg, #dfe4ea, #ced6e0)' },
+                95: { text: '천둥번개', icon: 'fa-cloud-bolt', gradient: 'linear-gradient(135deg, #3d3d3d, #1e1e1e)' }
+            };
+            return table[code] || { text: '흐림', icon: 'fa-cloud', gradient: 'linear-gradient(135deg, #74b9ff, #0984e3)' };
+        }
+
+        function computeClothing(temp) {
+            if (temp >= 28) return "무더운 날씨입니다. 반바지와 민소매, 린넨 소재 옷이 좋습니다.";
+            if (temp >= 23) return "반팔 티셔츠나 얇은 셔츠, 면바지가 활동하기에 좋습니다.";
+            if (temp >= 20) return "긴팔 티셔츠나 가벼운 가디건, 청바지 조합을 추천합니다.";
+            if (temp >= 17) return "맨투맨이나 후드티, 다소 두께감이 있는 니트가 적당합니다.";
+            if (temp >= 12) return "자켓, 트렌치코트, 야상 점퍼를 걸치기 좋은 서늘한 날씨입니다.";
+            if (temp >= 9)  return "코트나 간절기용 패딩, 따뜻한 기모 하의를 입으세요.";
+            if (temp >= 5)  return "두꺼운 코트나 패딩을 입고 내의를 받쳐 체온을 유지하세요.";
+            return "매우 춥습니다! 롱패딩과 목도리, 장갑을 적극 권장합니다.";
+        }
+
+        function evaluateAQI(val) {
+            if (val <= 1) return "매우 좋음 😊";
+            if (val <= 3) return "보통 수준 😐";
+            if (val <= 4) return "나쁨 조심 😷";
+            return "최악 위험 🚨";
+        }
+
+        // 날짜 문자열을 요일(월, 화, 수...)로 변환하는 함수
+        function getDayOfWeek(dateString) {
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            const d = new Date(dateString);
+            const today = new Date();
+            
+            if(d.toDateString() === today.toDateString()) return "오늘";
+            return days[d.getDay()];
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    const lat = pos.coords.latitude.toFixed(2);
+                    const lon = pos.coords.longitude.toFixed(2);
+
+                    document.getElementById('loc-text').innerHTML = `<i class="fa-solid fa-location-dot"></i> 내 주변 (${lat}, ${lon})`;
+
+                    // 주간 예보 파라미터(&daily=weathercode,temperature_2m_max,temperature_2m_min)를 추가 연동
+                    const weatherEndpoint = `https://api.open-meteo.com/1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=temperature_2m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto`;
+                    const airQualityEndpoint = `https://air-quality-api.open-meteo.com/1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi`;
+
+                    Promise.all([
+                        fetch(weatherEndpoint).then(r => r.json()),
+                        fetch(airQualityEndpoint).then(r => r.json())
+                    ])
+                    .then(([wData, aData]) => {
+                        // 1. 현재 날씨 설정
+                        const current = wData.current_weather;
+                        const wMeta = resolveWMO(current.weathercode);
+
+                        if (!document.body.classList.contains('dark-mode')) {
+                            document.body.style.background = wMeta.gradient;
+                        }
+
+                        document.getElementById('main-weather-icon').innerHTML = `<i class="fa-solid ${wMeta.icon}"></i>`;
+                        document.getElementById('main-temperature').innerText = `${Math.round(current.temperature)}°C`;
+                        document.getElementById('main-status-text').innerText = wMeta.text;
+                        document.getElementById('sub-wind-speed').innerText = `${current.windspeed} m/s`;
+                        document.getElementById('clothing-advice').innerText = computeClothing(current.temperature);
+                        document.getElementById('sub-aqi').innerText = evaluateAQI(aData.current.european_aqi);
+
+                        // 2. 시간별 예보 설정 (7개 출력)
+                        const timelineContainer = document.getElementById('hourly-timeline-list');
+                        timelineContainer.innerHTML = ''; 
+                        const curHour = new Date().getHours();
+                        for (let index = curHour; index < curHour + 7; index++) {
+                            if (wData.hourly.time[index]) {
+                                const rawTime = wData.hourly.time[index].split('T')[1];
+                                const tempVal = Math.round(wData.hourly.temperature_2m[index]);
+                                const subCode = wData.hourly.weathercode[index];
+                                const subIcon = resolveWMO(subCode).icon;
+
+                                const cardEl = document.createElement('div');
+                                cardEl.className = 'timeline-card';
+                                cardEl.innerHTML = `
+                                    <div class="time">${rawTime}</div>
+                                    <i class="fa-solid ${subIcon}"></i>
+                                    <div class="temp">${tempVal}°C</div>
+                                `;
+                                timelineContainer.appendChild(cardEl);
+                            }
+                        }
+
+                        // 3. 일주일 주간 예보 설정 (새로 구현된 로직)
+                        const weeklyContainer = document.getElementById('weekly-forecast-list');
+                        weeklyContainer.innerHTML = '';
+
+                        for (let i = 0; i < 7; i++) {
+                            const dateStr = wData.daily.time[i];
+                            const dayName = getDayOfWeek(dateStr);
+                            const maxTemp = Math.round(wData.daily.temperature_2m_max[i]);
+                            const minTemp = Math.round(wData.daily.temperature_2m_min[i]);
+                            const weeklyCode = wData.daily.weathercode[i];
+                            const weeklyIcon = resolveWMO(weeklyCode).icon;
+
+                            const rowEl = document.createElement('div');
+                            rowEl.className = 'weekly-row';
+                            rowEl.innerHTML = `
+                                <div class="weekly-day">${dayName}요일</div>
+                                <div class="weekly-icon"><i class="fa-solid ${weeklyIcon}"></i></div>
+                                <div class="weekly-temp">
+                                    <span class="max">${maxTemp}°</span>
+                                    <span class="min">${minTemp}°</span>
+                                </div>
+                            `;
+                            weeklyContainer.appendChild(rowEl);
+                        }
+                    })
+                    .catch(error => {
+                        console.error("API 로드 오류:", error);
+                        document.getElementById('main-status-text').innerText = "데이터 연결 실패";
+                    });
+
+                }, err => {
+                    document.getElementById('loc-text').innerText = "위치 탐색 실패 (권한 제한)";
+                });
+            }
+        });
+    </script>
+</body>
+</html>
